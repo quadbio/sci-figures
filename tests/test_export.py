@@ -120,7 +120,7 @@ def test_svg_leaves_an_artist_spanning_panels_at_figure_level(tmp_path):
     fig, ax_a, ax_b = _two_panels()
     fig.add_artist(ConnectionPatch((1, 1), (0, 0), "data", "data", axesA=ax_a, axesB=ax_b))
     groups, _ = _svg_groups(sf.save(fig, tmp_path / "f", formats=("svg",)))
-    assert any(key.startswith("patch") for key in groups)  # the connector, outside both panel groups
+    assert list(groups)[-1].startswith("patch")  # the connector, outside both panel groups, drawn above them
     assert set(groups["panel_a"]) == {"axes_a", "letter_a", "title_a"}
 
 
@@ -150,3 +150,10 @@ def test_names_with_dots_keep_them(tmp_path, given):
     out = sf.save(fig, tmp_path / given, formats=("pdf", "svg"))
     assert out == tmp_path / "fig1.v2.pdf"
     assert (tmp_path / "fig1.v2.svg").exists() and (tmp_path / ".preview" / "fig1.v2.png").exists()
+
+
+def test_svg_refuses_other_fonts(tmp_path):
+    fig, _, _ = _two_panels()
+    fig.text(0.5, 0.5, "DejaVu", family="DejaVu Sans")
+    with pytest.raises(ValueError, match="fonts other than Arial"):
+        sf.save(fig, tmp_path / "f", formats=("svg",))

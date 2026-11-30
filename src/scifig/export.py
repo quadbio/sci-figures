@@ -110,6 +110,17 @@ def _save_svg(fig: Figure, path: Path, dpi: int) -> None:
             figure.insert(list(figure).index(child), groups[letter])
         figure.remove(child)
         groups[letter].append(child)
+    # one group per panel can't keep an artist between a panel's members; artists outside every panel (zoom
+    # connectors) are drawn above all panels instead, a predictable order
+    for child in [c for c in figure if c not in groups.values()]:
+        figure.remove(child)
+        figure.append(child)
+    fonts = {
+        text.get("style", "").split("font-family: ")[-1].split(";")[0].split(",")[0].strip(" '\"")
+        for text in tree.getroot().iter(f"{{{SVG_NAMESPACES['']}}}text")
+    }
+    if fonts - {FONT}:
+        raise ValueError(f"{path.name} names fonts other than {FONT}: {sorted(fonts - {FONT})}.")
     tree.write(path, xml_declaration=True, encoding="utf-8")
 
 
