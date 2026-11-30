@@ -171,10 +171,13 @@ def save(
     """
     if not formats or set(formats) - {"pdf", "svg"}:
         raise ValueError(f"`formats` must name 'pdf', 'svg' or both, got {formats}.")
-    path = Path(path).with_suffix("")
+    path = Path(path)
+    if path.suffix in {".pdf", ".svg"}:  # only a figure extension: "fig1.v2" keeps its dot
+        path = path.with_suffix("")
+    name = path.name
     path.parent.mkdir(parents=True, exist_ok=True)
     if legend is not None:
-        dest = path.with_name(f"{path.stem}_legend.md")
+        dest = path.with_name(f"{name}_legend.md")
         if Path(legend).resolve() != dest.resolve():
             shutil.copyfile(legend, dest)
     report = _scale_bars(fig)
@@ -182,7 +185,7 @@ def save(
         report.append(f"Rasterized {n} collection(s) of more than {RASTER_MIN_VERTICES} vertices.")
     w, h = _size_mm(fig)
     if "svg" in formats:
-        svg = path.with_suffix(".svg")
+        svg = path.with_name(f"{name}.svg")
         for d in [dpi] if dpi else DPI_STEPS:  # like the PDF's: SVG stores rasters as base64, a third larger
             _save_svg(fig, svg, d)
             mb = svg.stat().st_size / 1e6
@@ -192,13 +195,13 @@ def save(
         if mb > MAX_FILE_MB:
             print(f"Above {MAX_FILE_MB:g} MB: rasterize dense scatters, subsample points or use smaller markers.")
     if "pdf" in formats:
-        _save_pdf(fig, path.with_suffix(".pdf"), dpi, report)
+        _save_pdf(fig, path.with_name(f"{name}.pdf"), dpi, report)
     else:
         print(*report, sep="\n")
-    preview = path.parent / ".preview" / f"{path.stem}.png"
+    preview = path.parent / ".preview" / f"{name}.png"
     preview.parent.mkdir(exist_ok=True)
     fig.savefig(preview, dpi=300)
-    return path.with_suffix(f".{formats[0]}")
+    return path.with_name(f"{name}.{formats[0]}")
 
 
 def _save_pdf(fig: Figure, path: Path, dpi: int | None, report: list[str]) -> None:

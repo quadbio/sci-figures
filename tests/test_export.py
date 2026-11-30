@@ -142,3 +142,11 @@ def test_svg_assigns_by_row_then_column(tmp_path):
     sf.add_axes_mm(fig, 150, 55, 20, 30)  # 40 mm right of b's column, 50 mm below it; 90 mm right of c
     groups, _ = _svg_groups(sf.save(fig, tmp_path / "f", formats=("svg",)))
     assert "axes_c" in groups["panel_c"] and "axes_b" not in groups["panel_b"]
+
+
+@pytest.mark.parametrize("given", ["fig1.v2", "fig1.v2.pdf", "fig1.v2.svg"])
+def test_names_with_dots_keep_them(tmp_path, given):
+    fig, _, _ = _two_panels()
+    out = sf.save(fig, tmp_path / given, formats=("pdf", "svg"))
+    assert out == tmp_path / "fig1.v2.pdf"
+    assert (tmp_path / "fig1.v2.svg").exists() and (tmp_path / ".preview" / "fig1.v2.png").exists()
