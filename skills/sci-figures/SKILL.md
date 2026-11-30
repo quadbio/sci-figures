@@ -78,11 +78,11 @@ Write the legend following `references/legends.md`, from the plotting code, the 
 On a near-final draft, run both reviews in `references/review.md` in parallel; afterwards only when the user asks.
 
 ### 6. Present
-Whenever you show the user a figure (drafts included), show the PDF, not the preview, with its current legend in the same message. At the end, send the PDF and the legend file with the size and raster resolution `sf.save` prints, and list the review findings you declined, each with its reason.
+Whenever you show the user a figure (drafts included), show the figure file, not the preview, with its current legend in the same message. At the end, send the figure file and the legend file with the size and raster resolution `sf.save` prints, and list the review findings you declined, each with its reason.
 
 ## Output
-- `<figures>/<name>.pdf`, named `fig<N>_<topic>` with figures numbered in reading order (`fig1_overview` ... `figN_<topic>`), so a discussion can name one: vector, with text as editable Arial, except images and dense marks: `sf.save` rasterizes every collection drawing more than 10,000 vertices (scatters of about 400 points or more, detailed outlines), whatever drew it. It writes rasters at 1200 dpi, lowered to no less than 300 dpi to keep the PDF within 5 MB.
-- `<figures>/<name>_legend.md`: the legend, next to the PDF (`sf.save(..., legend=)` copies it there if it is kept elsewhere, e.g. next to the script).
+- `<figures>/<name>.pdf`, `.svg` or both, as the plugin setting `figure_format` says ("${user_config.figure_format}"), unless the user asks otherwise for a figure (`sf.save(..., formats=("svg",))`); named `fig<N>_<topic>` with figures numbered in reading order (`fig1_overview` ... `figN_<topic>`), so a discussion can name one: vector, with text as editable Arial, except images and dense marks: `sf.save` rasterizes every collection drawing more than 10,000 vertices (scatters of about 400 points or more, detailed outlines), whatever drew it. It writes rasters at 1200 dpi, lowered to no less than 300 dpi to keep the PDF within 5 MB. The SVG is for editing in Illustrator: its text names Arial without embedding it.
+- `<figures>/<name>_legend.md`: the legend, next to the figure (`sf.save(..., legend=)` copies it there if it is kept elsewhere, e.g. next to the script).
 - `<figures>/.preview/<name>.png`: for you and the reviewers only; never show or send it to the user.
 
-In Illustrator, each axes sits in a clipping mask (Object > Clipping Mask > Release). Changes made there are not reproduced by the script; limit them to what the script cannot do (e.g. illustrations) and tell the user which parts they are.
+In Illustrator, each axes sits in a clipping mask (Object > Clipping Mask > Release); in the SVG, each panel is one group named after its letter ("panel a"). Changes made there are not reproduced by the script; limit them to what the script cannot do (e.g. illustrations) and tell the user which parts they are.

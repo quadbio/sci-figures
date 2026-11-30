@@ -45,6 +45,7 @@ def panel_letter(
     """
     fw, fh = _size_mm(fig)
     t = fig.text(left / fw, 1 - top / fh, letter, fontsize=SIZES["panel"], fontweight="bold", ha="left", va="top")
+    t._scifig_panel = (letter, "letter")  # the SVG groups each panel's artists (export.save)
     if title:
         if over is None:
             raise ValueError("A panel title is centered over its plot: pass the axes it titles as `over`.")
@@ -53,7 +54,9 @@ def panel_letter(
         def span(renderer):  # at draw time, since equal aspect resizes axes
             return Bbox.union([a.get_window_extent(renderer) for a in axes])
 
-        fig.add_artist(
-            Annotation(title, xy=(0.5, 0), xycoords=(span, t), ha="center", va="bottom", fontsize=SIZES["text"])
+        annotation = Annotation(
+            title, xy=(0.5, 0), xycoords=(span, t), ha="center", va="bottom", fontsize=SIZES["text"]
         )
+        annotation._scifig_panel = (letter, "title")
+        fig.add_artist(annotation)
     return t
