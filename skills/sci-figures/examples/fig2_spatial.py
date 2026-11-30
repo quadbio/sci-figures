@@ -193,39 +193,6 @@ def bar(ax, length, anchor=(1, 0), loc="upper right"):
     )
 
 
-def key(ax, colors, title=None, anchor=(1.03, 1), italic=False, marker="o", labels=None, **kw):
-    """Categorical key with its upper-left corner at ``anchor`` (axes fraction)."""
-    size = 3.5  # pt
-    handles = [
-        Line2D([], [], marker=marker, ls="", color=c, markeredgecolor="none", markersize=size) for c in colors.values()
-    ]
-    leg = Legend(
-        ax,
-        handles,
-        labels or list(colors),
-        title=title,
-        loc="upper left",
-        bbox_to_anchor=anchor,
-        borderaxespad=0,
-        borderpad=0,
-        alignment="left",
-        handlelength=size / sf.SIZES["text"],
-        **kw,
-    )
-    if italic:
-        for t in leg.get_texts():
-            t.set_fontstyle("italic")
-    ax.add_artist(leg)
-    return leg
-
-
-def ylabel(ax, text, left):
-    """Y label whose left edge sits at ``left`` mm, flush with the panel letter."""
-    p, fw = ax.get_position(), fig.get_figwidth() / sf.MM
-    ax.set_ylabel(text, va="top")
-    ax.yaxis.set_label_coords((left / fw - p.x0) / p.width, 0.5)
-
-
 # --- layout (mm): one row per step. A letter's column holds only vertical text, so images start
 # IND right of their letter; panels 4.5 mm apart ---
 W, HA, S, S4, IND = 183, 33, 30, 26, 2.5  # width; heights of the section and the images (rows 2, 4)
@@ -303,16 +270,16 @@ show(
     ax_tx,
     ROI,
 )
-key(ax_tx, gene_colors, anchor=(3.2 / S, -0.04), italic=True, ncols=2, columnspacing=1.0)
+sf.key(ax_tx, gene_colors, anchor=(3.2 / S, -0.04), italic=True, ncols=2, columnspacing=1.0)
 ax_tx.text(
     0, -0.04 - 2.6 / S, "Gene", rotation=90, transform=ax_tx.transAxes, ha="left", va="center"
 )  # at the image's edge
 show(roi.pl.render_images("morphology_focus", **stains(stain_colors)), ax_stain, ROI)
-key(
+sf.key(
     ax_stain,
     stain_colors,
     anchor=(0, -0.04),
-    marker="s",
+    markers="s",
     ncols=3,
     columnspacing=1.2,
     labels=[f"{MARKS[m]} ({m})" for m in stain_colors],
@@ -365,7 +332,7 @@ for ax, (column, label, bins) in zip(
     ax.set_xlabel(label, labelpad=1)
     ax.yaxis.set_major_formatter(lambda y, _: f"{y / 1000:g}")
 ax_qc[3].set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
-ylabel(ax_qc[0], "Cells (thousands)", 1)  # one label for both rows, centered on them
+sf.ylabel(ax_qc[0], "Cells (thousands)", 1)  # one label for both rows, centered on them
 p0, p2 = ax_qc[0].get_position(), ax_qc[2].get_position()
 ax_qc[0].yaxis.label.set_y(((p0.y1 + p2.y0) / 2 - p0.y0) / p0.height)
 

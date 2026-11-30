@@ -63,6 +63,16 @@ def panel_letter(
     return t
 
 
+def ylabel(ax: Axes, text: str, left: float) -> None:
+    """Y label whose left edge sits at ``left`` mm from the figure's left edge, flush with the panel letter.
+
+    ``style.md``, Panels: the letter's column holds only vertical text, lined up with the letter.
+    """
+    p, fw = ax.get_position(), _size_mm(ax.figure)[0]
+    ax.set_ylabel(text, va="top")  # rotated: "top" is the label's left edge
+    ax.yaxis.set_label_coords((left / fw - p.x0) / p.width, 0.5)
+
+
 def panels(fig: Figure) -> dict[Artist, tuple[str, str]]:
     """The panel letter and role of each figure-level artist that belongs to one panel.
 
