@@ -4,7 +4,7 @@ from importlib.metadata import version
 
 from .elements import BadgeHandle, badge, badge_handle, colorbar, embedding_axes, ink_on, scale_bar
 from .export import save
-from .layout import MM, add_axes_mm, new_figure, panel_letter
+from .layout import MM, add_axes_mm, new_figure, panel_letter, panels
 from .style import LINEWIDTHS, SIZES, apply_style
 
 __all__ = [
@@ -21,6 +21,7 @@ __all__ = [
     "ink_on",
     "new_figure",
     "panel_letter",
+    "panels",
     "save",
     "scale_bar",
 ]

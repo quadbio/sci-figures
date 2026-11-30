@@ -47,7 +47,7 @@ def test_latex_equation_accepted(tmp_path):
 
 
 def test_dpi_lowered_to_fit(tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr(sf.export, "MAX_PDF_MB", 0.05)
+    monkeypatch.setattr(sf.export, "MAX_FILE_MB", 0.05)
     fig = sf.new_figure(89, 50)
     ax = sf.add_axes_mm(fig, 5, 5, 40, 40)
     ax.imshow(np.random.default_rng(0).random((100, 100)))
@@ -79,3 +79,81 @@ def test_dense_collections_rasterized(tmp_path, capsys):
     sf.save(fig, tmp_path / "f")
     assert dense.get_rasterized() and mesh.get_rasterized() and not sparse.get_rasterized()
     assert "Rasterized 2 collection(s)" in capsys.readouterr().out
+
+
+def _two_panels():
+    fig = sf.new_figure(120, 50)
+    ax_a = sf.add_axes_mm(fig, 10, 10, 40, 30)
+    ax_b = sf.add_axes_mm(fig, 70, 10, 40, 30)
+    ax_a.plot([0, 1], [0, 1])
+    ax_b.plot([0, 1], [1, 0])
+    sf.panel_letter(fig, "a", 1, 1, title="First", over=ax_a)
+    sf.panel_letter(fig, "b", 61, 1)
+    return fig, ax_a, ax_b
+
+
+def _svg_groups(path):
+    import xml.etree.ElementTree as ET
+
+    ns = "{http://www.w3.org/2000/svg}"
+    figure = ET.parse(path).getroot().find(f"{ns}g")
+    return {g.get("id"): [c.get("id") for c in g] for g in figure}, ET.parse(path).getroot()
+
+
+def test_svg_groups_each_panel(tmp_path):
+    fig, _, _ = _two_panels()
+    out = sf.save(fig, tmp_path / "f", formats=("svg",))
+    assert out.suffix == ".svg" and not (tmp_path / "f.pdf").exists() and (tmp_path / ".preview" / "f.png").exists()
+    groups, root = _svg_groups(out)
+    assert set(groups["panel_a"]) == {"axes_a", "letter_a", "title_a"}
+    assert set(groups["panel_b"]) == {"axes_b", "letter_b"}
+    assert set(groups) == {"panel_a", "panel_b"}  # nothing else at figure level, no page background
+    families = {
+        t.get("style").split("font-family: ")[1].split(";")[0] for t in root.iter("{http://www.w3.org/2000/svg}text")
+    }
+    assert families == {"'Arial', sans-serif"}
+
+
+def test_svg_leaves_an_artist_spanning_panels_at_figure_level(tmp_path):
+    from matplotlib.patches import ConnectionPatch
+
+    fig, ax_a, ax_b = _two_panels()
+    fig.add_artist(ConnectionPatch((1, 1), (0, 0), "data", "data", axesA=ax_a, axesB=ax_b))
+    groups, _ = _svg_groups(sf.save(fig, tmp_path / "f", formats=("svg",)))
+    assert list(groups)[-1].startswith("patch")  # the connector, outside both panel groups, drawn above them
+    assert set(groups["panel_a"]) == {"axes_a", "letter_a", "title_a"}
+
+
+def test_both_formats_and_invalid_formats(tmp_path):
+    fig, _, _ = _two_panels()
+    assert sf.save(fig, tmp_path / "f", formats=("pdf", "svg")).suffix == ".pdf"
+    assert (tmp_path / "f.svg").exists()
+    with pytest.raises(ValueError, match="formats"):
+        sf.save(fig, tmp_path / "g", formats=("png",))
+
+
+def test_svg_assigns_by_row_then_column(tmp_path):
+    """An axes far right in the lower row belongs to its row's letter, even where a letter of the row above is
+    nearer in a straight line."""
+    fig = sf.new_figure(180, 100)
+    sf.panel_letter(fig, "a", 1, 1)
+    sf.panel_letter(fig, "b", 110, 1)
+    sf.panel_letter(fig, "c", 60, 50)
+    sf.add_axes_mm(fig, 150, 55, 20, 30)  # 40 mm right of b's column, 50 mm below it; 90 mm right of c
+    groups, _ = _svg_groups(sf.save(fig, tmp_path / "f", formats=("svg",)))
+    assert "axes_c" in groups["panel_c"] and "axes_b" not in groups["panel_b"]
+
+
+@pytest.mark.parametrize("given", ["fig1.v2", "fig1.v2.pdf", "fig1.v2.svg"])
+def test_names_with_dots_keep_them(tmp_path, given):
+    fig, _, _ = _two_panels()
+    out = sf.save(fig, tmp_path / given, formats=("pdf", "svg"))
+    assert out == tmp_path / "fig1.v2.pdf"
+    assert (tmp_path / "fig1.v2.svg").exists() and (tmp_path / ".preview" / "fig1.v2.png").exists()
+
+
+def test_svg_refuses_other_fonts(tmp_path):
+    fig, _, _ = _two_panels()
+    fig.text(0.5, 0.5, "DejaVu", family="DejaVu Sans")
+    with pytest.raises(ValueError, match="fonts other than Arial"):
+        sf.save(fig, tmp_path / "f", formats=("svg",))
