@@ -60,10 +60,12 @@ fig = sf.new_figure(183, 120)                    # mm
 ax = sf.add_axes_mm(fig, left, top, w, h)        # mm from the top-left corner
 sf.embedding_axes(ax)                            # UMAP1/UMAP2 arrows instead of a frame
 sf.colorbar(mappable, cax, label="Expression")   # labelled at its ends
+sf.key(ax, {"Alpha": c1, "Beta": c2}, title="Cell type")  # categorical key, right of ax; markers=, labels=, italic=
 sf.scale_bar(ax, 100, "µm", data_unit_size=px_um)
 sf.badge(ax, x, y, color, id="3")                # an entity's mark
 ax.legend(handles=[sf.badge_handle(color, id="3", label="Forebrain")])  # the same mark as a key entry
 sf.panel_letter(fig, "a", left, top, title="...", over=ax)  # title centered over ax
+sf.ylabel(ax, "Accuracy", left)                  # left edge flush with the panel letter
 sf.save(fig, FIGURES / "fig2_atlas", legend=FIGURES / "fig2_atlas_legend.md")  # FIGURES: <figures>
 ```
 If `scifig`, Arial or LaTeX (for equations) is missing, follow `references/setup.md` or tell the user.

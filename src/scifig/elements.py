@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
+import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.colorbar import Colorbar
 from matplotlib.colors import to_rgb
@@ -214,3 +217,59 @@ class _HandlerBadge(HandlerBase):
 
 
 Legend.update_default_handler_map({BadgeHandle: _HandlerBadge()})
+
+
+KEY_MARKER_PT = 3.5  # every categorical key's markers, one size across a figure (style.md, Page)
+
+
+def key(
+    ax: Axes,
+    colors: Mapping[str, object],
+    title: str | None = None,
+    *,
+    loc: str = "upper left",
+    anchor: tuple[float, float] = (1.03, 1),
+    markers: str | Mapping[str, str] = "o",
+    labels: Sequence[str] | None = None,
+    italic: bool = False,
+    **kwargs,
+) -> Legend:
+    """Categorical key with its ``loc`` corner at ``anchor`` (axes fraction), by default right of ``ax``.
+
+    By default it is top-aligned with ``ax``. Every key shares one marker size, and the handle is as wide as the
+    marker, so markers sit flush with the key's edge. ``markers`` is one shape for all entries or a shape per entry
+    (circles by default); a square is as large in area as a circle. ``labels`` replaces the entries' names;
+    ``italic`` sets them in italics (gene names). Added as an artist, so an axes holds several; extra keyword
+    arguments go to ``Legend`` (``ncols``, ``columnspacing``).
+    """
+    shape = {k: markers if isinstance(markers, str) else markers.get(k, "o") for k in colors}
+    handles = [
+        Line2D(
+            [],
+            [],
+            marker=shape[k],
+            ls="",
+            color=c,
+            markeredgecolor="none",
+            markersize=KEY_MARKER_PT * (np.sqrt(np.pi) / 2 if shape[k] == "s" else 1),
+        )
+        for k, c in colors.items()
+    ]
+    leg = Legend(
+        ax,
+        handles,
+        list(labels) if labels is not None else list(colors),
+        title=title,
+        loc=loc,
+        bbox_to_anchor=anchor,
+        borderaxespad=0,
+        borderpad=0,
+        alignment="left",
+        handlelength=KEY_MARKER_PT / SIZES["text"],
+        **kwargs,
+    )
+    if italic:
+        for text in leg.get_texts():
+            text.set_fontstyle("italic")
+    ax.add_artist(leg)
+    return leg

@@ -14,8 +14,6 @@ import numpy as np
 import pandas as pd
 import scanpy as sc
 import yaml
-from matplotlib.legend import Legend
-from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, PathPatch
 from matplotlib.path import Path as Curve
 
@@ -74,41 +72,6 @@ conventions = yaml.safe_load((Path(__file__).parent / "resources/figure_conventi
 m_colors, t_colors = conventions["temporal_mapping_methods"], conventions["toy_cell_types"]
 
 
-def key(ax, colors, title=None, loc="upper left", anchor=(1.03, 1), markers=None, **kw):
-    """Categorical key with its ``loc`` corner at ``anchor`` (axes fraction), by default right of
-    ``ax`` and top-aligned with it. All keys share one marker size; the handle is as wide as the
-    marker, so markers sit flush with the key's edge. ``markers`` maps entries to shapes (circles by
-    default; a square as large in area as the circle). Added as an artist, so an axes holds several."""
-    size, markers = 3.5, markers or {}  # pt
-    scale = {k: np.sqrt(np.pi) / 2 if markers.get(k) == "s" else 1 for k in colors}
-    handles = [
-        Line2D([], [], marker=markers.get(k, "o"), ls="", color=c, markeredgecolor="none", markersize=size * scale[k])
-        for k, c in colors.items()
-    ]
-    leg = Legend(
-        ax,
-        handles,
-        list(colors),
-        title=title,
-        loc=loc,
-        bbox_to_anchor=anchor,
-        borderaxespad=0,
-        borderpad=0,
-        alignment="left",
-        handlelength=size / sf.SIZES["text"],
-        **kw,
-    )
-    ax.add_artist(leg)
-    return leg
-
-
-def ylabel(ax, text, left):
-    """Y label whose left edge sits at ``left`` mm, flush with the panel letter."""
-    p, fw = ax.get_position(), fig.get_figwidth() / sf.MM
-    ax.set_ylabel(text, va="top")  # rotated: "top" is the label's left edge
-    ax.yaxis.set_label_coords((left / fw - p.x0) / p.width, 0.5)
-
-
 # --- layout (mm): a and b in the first row; c, d and e in the second ---
 R2 = 52  # top of row 2
 fig = sf.new_figure(183, R2 + 41)
@@ -125,7 +88,7 @@ col_d = 58.5  # letter column of d
 sc.pl.embedding(adata, "sim", color="cell_type", ax=ax_b, show=False, legend_loc=None, title="", size=7)
 ct_colors = dict(zip(adata.obs["cell_type"].cat.categories, adata.uns["cell_type_colors"], strict=True))
 sf.embedding_axes(ax_b, basis="Dim")
-leg = key(ax_b, ct_colors, title="Cell type", anchor=(0, -5.5 / 28), ncols=2, columnspacing=1.0)
+leg = sf.key(ax_b, ct_colors, title="Cell type", anchor=(0, -5.5 / 28), ncols=2, columnspacing=1.0)
 sc.pl.embedding(
     adata, "sim", color="beta_fate", ax=ax_b2, show=False, colorbar_loc=None, title="", size=7, vmin=0, vmax=1
 )  # fixed scale: the colorbar ends are exactly 0 and 1
@@ -253,14 +216,14 @@ text(ax_a, right + 5.5, 8.5, rf"$\displaystyle {feasible} = {constraints}$", ha=
 # keys to the marks in a column right of the coupling, aligned on their left edge and with the
 # matrices' marks at the top
 kx = gxp[-1] + 10
-key(
+sf.key(
     ax_a,
     {"Earlier": "black", "Later": "black"},
     title="Time point",
     markers={"Later": "s"},
     anchor=(kx / W, (gy[0] + 4.6) / H),
 )
-key(ax_a, t_colors, title="Cell type", ncols=2, columnspacing=0.8, anchor=(kx / W, (gy[0] - 7.5) / H))
+sf.key(ax_a, t_colors, title="Cell type", ncols=2, columnspacing=0.8, anchor=(kx / W, (gy[0] - 7.5) / H))
 
 # c: one point per replicate with median and interquartile range; the method key is drawn
 # here, with the first panel that uses it, in one row above the axes to free the column to its right
@@ -272,10 +235,10 @@ for i, m in enumerate(methods):
         ax_c.plot([xi, xi], [q1, q3], color="black", lw=sf.LINEWIDTHS["axis"])
         ax_c.plot([xi - 0.3, xi + 0.3], [med, med], color="black", lw=sf.LINEWIDTHS["axis"])
 ax_c.set_xticks([1, 5, 9], ["Pre-\ngastrulation", "Gastrulation", "Organo-\ngenesis"])
-ylabel(ax_c, "Accuracy", 1)
+sf.ylabel(ax_c, "Accuracy", 1)
 ax_c.set_ylim(0.5, 1)
 ax_c.set_yticks([0.5, 0.75, 1])
-key(ax_c, {m: m_colors[m] for m in methods}, loc="lower left", anchor=(0, 1.04), ncols=3, columnspacing=1.0)
+sf.key(ax_c, {m: m_colors[m] for m in methods}, loc="lower left", anchor=(0, 1.04), ncols=3, columnspacing=1.0)
 
 # d: box plots for both tissues on one shared y axis; methods colored as in c
 xpos, data, cols = [], [], []
@@ -290,7 +253,7 @@ for patch, c in zip(bp["boxes"], cols, strict=True):
 for p, d in zip(xpos, data, strict=True):
     ax_d.scatter(p + rng.uniform(-0.18, 0.18, len(d)), d, s=4, c="black", lw=0, zorder=3)  # above the boxes
 ax_d.set_xticks([1, 5], tissues)
-ylabel(ax_d, "Spearman correlation", col_d)
+sf.ylabel(ax_d, "Spearman correlation", col_d)
 ax_d.set_ylim(-0.1, 0.8)
 ax_d.set_yticks([0, 0.4, 0.8])
 
@@ -308,7 +271,7 @@ ax_e.minorticks_off()
 for axis in (ax_e.xaxis, ax_e.yaxis):
     axis.set_major_formatter(lambda v, _: f"{v:,.0f}")
 ax_e.set_xlabel("Cells (thousands)")
-ylabel(ax_e, "Runtime (min)", 121)
+sf.ylabel(ax_e, "Runtime (min)", 121)
 
 fig.canvas.draw()
 col_b = ax_b.get_tightbbox().x0 / fig.dpi * 25.4  # b's leftmost text (Dim2)
