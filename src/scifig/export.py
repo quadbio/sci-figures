@@ -9,15 +9,15 @@ from collections import Counter
 from pathlib import Path
 
 import matplotlib as mpl
-from matplotlib.artist import Artist
-from matplotlib.axes import Axes
 from matplotlib.collections import Collection, QuadMesh
 from matplotlib.figure import Figure
 
-from .layout import MM, _size_mm
+from .layout import MM, _size_mm, panels
 from .style import FONT, RASTER_DPI
 
 MAX_FILE_MB = 5.0
+# Figures are vector graphics with editable text; raster output is only the PNG preview, for checking.
+VECTOR_FORMATS = ("pdf", "svg")
 DPI_STEPS = (RASTER_DPI, 900, 600, 450, 300)  # tried in order; 300 is Nature's minimum
 RASTER_MIN_VERTICES = 10_000  # collections drawing more vertices are rasterized: about 400 points, or long outlines
 
@@ -73,46 +73,6 @@ SVG_NAMESPACES = {
 }
 
 
-def _panels(fig: Figure) -> dict[Artist, tuple[str, str]]:
-    """The panel letter and role of each figure-level artist that belongs to one panel.
-
-    ``panel_letter`` tags letters and titles. Any other artist belongs to the panel of its top-left corner (an
-    axes by its plot box, not its tick labels): the closest row of letters above it, and in that row the rightmost
-    letter left of it. One whose bottom-right corner falls in another panel, or in none, spans panels and belongs
-    to none.
-    """
-    renderer = fig.canvas.get_renderer()
-    tagged = {a: a._scifig_panel for a in fig.get_children() if getattr(a, "_scifig_panel", None)}
-    letters = {}
-    for artist, (letter, role) in tagged.items():
-        if role == "letter":
-            box = artist.get_window_extent(renderer)
-            letters[letter] = (box.x0, box.y1)
-
-    row = fig.dpi * MM  # letters of a row line up (style.md); 1 mm apart at most
-
-    def owner(x: float, y: float) -> str | None:
-        """The panel of point (x, y): the closest row of letters above it, the rightmost letter left of it there."""
-        above = [(ly, lx, letter) for letter, (lx, ly) in letters.items() if lx <= x + 1 and ly >= y - 1]
-        if not above:
-            return None
-        lowest = min(ly for ly, _, _ in above)
-        return max((lx, letter) for ly, lx, letter in above if ly - lowest <= row)[1]
-
-    out = dict(tagged)
-    for artist in fig.get_children():
-        if artist is fig.patch or artist in out:
-            continue
-        try:
-            box = artist.bbox if isinstance(artist, Axes) else artist.get_window_extent(renderer)
-        except (AttributeError, NotImplementedError, RuntimeError):
-            continue
-        letter = owner(box.x0, box.y1)
-        if letter is not None and letter == owner(box.x1, box.y0):
-            out[artist] = (letter, "axes" if isinstance(artist, Axes) else type(artist).__name__.lower())
-    return out
-
-
 def _save_svg(fig: Figure, path: Path, dpi: int) -> None:
     """Write an SVG with one group per panel, ``panel_<letter>``, its text naming Arial only and no page background.
 
@@ -121,7 +81,7 @@ def _save_svg(fig: Figure, path: Path, dpi: int) -> None:
     """
     fig.canvas.draw()
     counts, members, gids = Counter(), {}, {}
-    for artist, (letter, role) in _panels(fig).items():
+    for artist, (letter, role) in panels(fig).items():
         counts[letter, role] += 1
         n = counts[letter, role]
         gid = f"{role}_{letter}" + (str(n) if n > 1 else "")
@@ -169,8 +129,8 @@ def save(
     Arial without embedding it. ``legend``, the legend kept with the script, is copied next to the figure as
     ``<name>_legend.md``.
     """
-    if not formats or set(formats) - {"pdf", "svg"}:
-        raise ValueError(f"`formats` must name 'pdf', 'svg' or both, got {formats}.")
+    if not formats or set(formats) - set(VECTOR_FORMATS):
+        raise ValueError(f"`formats` must be vector formats, {VECTOR_FORMATS}, got {formats}; the PNG is the preview.")
     path = Path(path)
     if path.suffix in {".pdf", ".svg"}:  # only a figure extension: "fig1.v2" keeps its dot
         path = path.with_suffix("")

@@ -1,10 +1,11 @@
-"""Figure canvas and axes in millimetres, panel letters."""
+"""Figure canvas and axes in millimetres, panel letters and which artists belong to each panel."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
 import matplotlib.pyplot as plt
+from matplotlib.artist import Artist
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.text import Annotation, Text
@@ -60,3 +61,46 @@ def panel_letter(
         annotation._scifig_panel = (letter, "title")
         fig.add_artist(annotation)
     return t
+
+
+def panels(fig: Figure) -> dict[Artist, tuple[str, str]]:
+    """The panel letter and role of each figure-level artist that belongs to one panel.
+
+    The one definition of panel membership (``style.md``, Panels: nothing of a panel lies left of or above its
+    letter).
+
+    ``panel_letter`` tags letters and titles. Any other artist belongs to the panel of its top-left corner (an
+    axes by its plot box, not its tick labels): the closest row of letters above it, and in that row the rightmost
+    letter left of it. One whose bottom-right corner falls in another panel, or in none, spans panels and belongs
+    to none.
+    """
+    renderer = fig.canvas.get_renderer()
+    tagged = {a: a._scifig_panel for a in fig.get_children() if getattr(a, "_scifig_panel", None)}
+    letters = {}
+    for artist, (letter, role) in tagged.items():
+        if role == "letter":
+            box = artist.get_window_extent(renderer)
+            letters[letter] = (box.x0, box.y1)
+
+    row = fig.dpi * MM  # letters of a row line up (style.md); 1 mm apart at most
+
+    def owner(x: float, y: float) -> str | None:
+        """The panel of point (x, y): the closest row of letters above it, the rightmost letter left of it there."""
+        above = [(ly, lx, letter) for letter, (lx, ly) in letters.items() if lx <= x + 1 and ly >= y - 1]
+        if not above:
+            return None
+        lowest = min(ly for ly, _, _ in above)
+        return max((lx, letter) for ly, lx, letter in above if ly - lowest <= row)[1]
+
+    out = dict(tagged)
+    for artist in fig.get_children():
+        if artist is fig.patch or artist in out:
+            continue
+        try:
+            box = artist.bbox if isinstance(artist, Axes) else artist.get_window_extent(renderer)
+        except (AttributeError, NotImplementedError, RuntimeError):
+            continue
+        letter = owner(box.x0, box.y1)
+        if letter is not None and letter == owner(box.x1, box.y0):
+            out[artist] = (letter, "axes" if isinstance(artist, Axes) else type(artist).__name__.lower())
+    return out

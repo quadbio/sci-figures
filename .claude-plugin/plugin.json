@@ -20,7 +20,7 @@
     "figure_format": {
       "type": "string",
       "title": "Figure format",
-      "description": "File format sf.save writes for each figure: pdf, svg (for editing in Illustrator, one group per panel) or both. A figure can ask for another.",
+      "description": "Vector format sf.save writes for each figure: pdf, svg (for editing in Illustrator, one group per panel) or both. Raster output is only the PNG preview, for checking. A figure can ask for another.",
       "default": "pdf"
     }
   }
