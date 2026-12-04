@@ -166,13 +166,21 @@ def badge(
     return marker, text
 
 
+def _path(marker: str):
+    style = MarkerStyle(marker)
+    return style.get_path().transformed(style.get_transform())
+
+
 def _width(marker: str) -> float:
     """Width of a marker's shape relative to a circle's at one markersize: a diamond's tips reach 1.41x further."""
-    widths = []
-    for m in (marker, "o"):
-        style = MarkerStyle(m)
-        widths.append(style.get_path().transformed(style.get_transform()).get_extents().width)
-    return widths[0] / widths[1]
+    return _path(marker).get_extents().width / _path("o").get_extents().width
+
+
+def _reach(marker: str) -> float:
+    """Radius of the circle enclosing a marker's shape relative to a circle's: 1.41 for a square's corners."""
+    if marker == "o":  # its Bezier control points lie outside it
+        return 1.0
+    return np.hypot(*_path(marker).vertices.T).max() / (_path("o").get_extents().width / 2)
 
 
 def place_badges(
@@ -211,7 +219,7 @@ def place_badges(
     ax.autoscale_view()
     ax.apply_aspect()  # an equal aspect shrinks the axes box: measure the box it will be drawn in
     to_mm = ax.figure.dpi_scale_trans.inverted() + Affine2D().scale(25.4)
-    gap = 1.1 * diameter * _width(marker)  # between badge centres, with a margin
+    gap = 1.1 * diameter * _reach(marker)  # between badge centres, whatever their angle, with a margin
     boxes = [to_mm.transform(ax.figure.transFigure.transform(o.get_position().get_points())) for o in keep_clear]
     placed: list[np.ndarray] = []
 

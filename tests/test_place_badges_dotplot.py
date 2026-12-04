@@ -105,3 +105,21 @@ def test_dotplot_refuses_tables_of_two_shapes():
     ax = sf.add_axes_mm(fig, 20, 20, 10, 10)
     with pytest.raises(ValueError, match="differ in shape"):
         sf.dotplot(ax, np.zeros((2, 3)), np.zeros((3, 2)))
+
+
+def test_dotplot_numbers_the_rows_of_a_list():
+    fig = sf.new_figure(89, 60)
+    ax = sf.add_axes_mm(fig, 20, 20, 10, 10)
+    sf.dotplot(ax, [[0.0, 1.0]], [[1.0, 0.5]])
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["0"]
+
+
+def test_square_badges_keep_apart_on_the_diagonal():
+    xy, labels = _clusters()
+    ax = _axes(xy)
+    drawn = sf.place_badges(ax, xy, labels, MARKS, marker="s")
+    mm = [_mm(ax, *m.get_xydata()[0]) for m, _ in drawn.values()]
+    for i, p in enumerate(mm):
+        for q in mm[i + 1 :]:
+            assert np.abs(p - q).max() >= 3.0  # squares of side 3 mm apart in x or y, at any angle
+    assert np.isclose(sf.elements._reach("s"), np.sqrt(2))

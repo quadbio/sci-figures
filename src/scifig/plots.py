@@ -51,9 +51,10 @@ def dotplot(
     dots = ax.scatter(xx.ravel(), yy.ravel(), s=s.ravel() * full**2, c=c.ravel(), cmap=cmap, vmin=vmin, vmax=vmax, lw=0)
     ax.set_xlim(-0.5, n_c - 0.5)
     ax.set_ylim(n_r - 0.5, -0.5)
-    columns = [str(g) for g in getattr(color, "columns", range(n_c))]
+    table = hasattr(color, "columns")  # a pandas table, not an array or nested list
+    columns = [str(g) for g in (color.columns if table else range(n_c))]
     ax.set_xticks(range(n_c), columns, rotation=90, fontstyle="italic" if italic else "normal")
-    ax.set_yticks(range(n_r), [str(g) for g in getattr(color, "index", range(n_r))])
+    ax.set_yticks(range(n_r), [str(g) for g in (color.index if table else range(n_r))])
     ax.tick_params(length=0, pad=1)
     for spine in ax.spines.values():
         spine.set_visible(False)
