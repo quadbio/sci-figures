@@ -15,6 +15,7 @@ from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.text import Text
 from matplotlib.textpath import TextPath
+from matplotlib.transforms import Affine2D, offset_copy
 
 from .layout import MM, _size_mm
 from .style import LINEWIDTHS, SIZES
@@ -163,6 +164,109 @@ def badge(
             clip_on=False,
         )
     return marker, text
+
+
+def _path(marker: str):
+    style = MarkerStyle(marker)
+    return style.get_path().transformed(style.get_transform())
+
+
+def _width(marker: str) -> float:
+    """Width of a marker's shape relative to a circle's at one markersize: a diamond's tips reach 1.41x further."""
+    return _path(marker).get_extents().width / _path("o").get_extents().width
+
+
+def _reach(marker: str) -> float:
+    """Radius of the circle enclosing a marker's shape relative to a circle's: 1.41 for a square's corners."""
+    if marker == "o":  # its Bezier control points lie outside it
+        return 1.0
+    return np.hypot(*_path(marker).vertices.T).max() / (_path("o").get_extents().width / 2)
+
+
+def place_badges(
+    ax: Axes,
+    xy,
+    labels,
+    marks: Mapping[str, tuple],
+    *,
+    marker: str = "o",
+    diameter: float = 3.0,
+    edgecolor="white",
+    keep_clear: Sequence[Axes] = (),
+    min_points: int = 1,
+    bins: int = 60,
+) -> dict[str, tuple]:
+    """A `badge` for each label at its densest spot among the points ``xy`` (n x 2), clear of the other badges.
+
+    ``marks`` maps a label to its ``(color, id)``; labels without a mark or with fewer than ``min_points`` points
+    get none. Larger labels are placed first. A badge that would overlap one already placed, or an axes in
+    ``keep_clear`` (e.g. an inset), moves to the label's next densest spot on a ``bins`` x ``bins`` grid, or, if
+    none is free, to the free spot nearest its densest one. ``edgecolor`` outlines each badge against its own points.
+
+    Badges are spaced in mm on the page: set the axes' position, limits and aspect first. Returns `badge`'s
+    ``(marker, text)`` per label.
+
+    Raises
+    ------
+    ValueError
+        If the points span too few mm on the page for all badges.
+    """
+    xy = np.asarray(xy, dtype=float)
+    values = np.asarray(labels).astype(str)
+    marks = {str(k): v for k, v in marks.items()}
+    names, counts = np.unique(values, return_counts=True)
+    order = [names[i] for i in np.argsort(-counts, kind="stable") if names[i] in marks and counts[i] >= min_points]
+    ax.autoscale_view()
+    ax.apply_aspect()  # an equal aspect shrinks the axes box: measure the box it will be drawn in
+    to_mm = ax.figure.dpi_scale_trans.inverted() + Affine2D().scale(25.4)
+    gap = 1.1 * diameter * _reach(marker)  # between badge centres, whatever their angle, with a margin
+    boxes = [to_mm.transform(ax.figure.transFigure.transform(o.get_position().get_points())) for o in keep_clear]
+    placed: list[np.ndarray] = []
+
+    def free(x: float, y: float) -> bool:
+        p = to_mm.transform(ax.transData.transform((x, y)))
+        if any(((lo - gap / 2 <= p) & (p <= hi + gap / 2)).all() for lo, hi in boxes):
+            return False
+        return all(np.hypot(*(p - q)) >= gap for q in placed)
+
+    lo, hi = xy.min(axis=0), xy.max(axis=0)
+    edges = [np.linspace(lo[d], hi[d], bins + 1) for d in (0, 1)]
+    centres = np.stack(np.meshgrid(*[(e[:-1] + e[1:]) / 2 for e in edges], indexing="ij"), axis=-1)
+    drawn = {}
+    for label in order:
+        pts = xy[values == label]
+        h, _, _ = np.histogram2d(pts[:, 0], pts[:, 1], bins=edges)
+        dense = [np.unravel_index(f, h.shape) for f in np.argsort(h, axis=None, kind="stable")[::-1] if h.flat[f] > 0]
+        spot = next((ij for ij in dense if free(*centres[ij])), None)
+        if spot is None:  # every spot of the label taken: the free spot nearest its densest one
+            dist = np.hypot(*(centres - centres[dense[0]]).transpose(2, 0, 1))
+            near = (np.unravel_index(f, dist.shape) for f in np.argsort(dist, axis=None, kind="stable"))
+            spot = next((ij for ij in near if free(*centres[ij])), None)
+            if spot is None:
+                raise ValueError(f"No room for the badge of {label!r}: the points span too few mm for all badges.")
+        x, y = centres[spot]
+        placed.append(to_mm.transform(ax.transData.transform((x, y))))
+        color, id_ = marks[label]
+        drawn[label] = badge(ax, x, y, color, id=id_, marker=marker, diameter=diameter, edgecolor=edgecolor)
+    return drawn
+
+
+def row_badges(
+    ax: Axes, rows: Sequence[tuple], *, marker: str = "o", diameter: float = 3.0, gap: float = 0.5, edgecolor=None
+) -> list[tuple]:
+    """Badges as row labels: the ``(color, id)`` of row ``i`` left of the y-axis at y = ``i``, instead of tick labels.
+
+    ``gap`` mm lies between a badge and the axis, whatever the axes' width. Rows sit at y = 0, 1, ..., as `dotplot`
+    and ``ax.barh(range(n), ...)`` place them. Returns `badge`'s ``(marker, text)`` per row.
+    """
+    ax.set_yticks([])
+    beside = offset_copy(
+        ax.get_yaxis_transform(), ax.figure, x=-(diameter / 2 * _width(marker) + gap) * MM, units="inches"
+    )
+    return [
+        badge(ax, 0, i, color, id=id_, marker=marker, diameter=diameter, transform=beside, edgecolor=edgecolor)
+        for i, (color, id_) in enumerate(rows)
+    ]
 
 
 class BadgeHandle:
