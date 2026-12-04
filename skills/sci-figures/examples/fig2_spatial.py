@@ -366,7 +366,7 @@ scaled = (mean - mean.min()) / (mean.max() - mean.min())  # per gene
 pitch = 2.2  # mm between rows and columns
 n_r, n_c = len(order), len(dot_genes)
 ax_dot = sf.add_axes_mm(fig, 111, R3 + 14, n_c * pitch, n_r * pitch)  # gene names above
-dots, sizes = sf.dotplot(ax_dot, scaled, frac, vmin=0, vmax=1)
+dots, sizes = sf.dotplot(ax_dot, scaled, frac, vmin=0, vmax=1, italic=True)
 ax_dot.xaxis.tick_top()
 for tick, g in zip(ax_dot.xaxis.get_major_ticks(), dot_genes, strict=True):
     tick.label2.set_fontweight("bold" if g in EXPR_GENES else "normal")

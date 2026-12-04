@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.collections import PathCollection
@@ -18,22 +20,22 @@ def dotplot(
     cmap: str = "Reds",
     vmin: float | None = None,
     vmax: float | None = None,
-    italic: bool = True,
+    italic: bool = False,
+    key: Sequence[float] = (0.25, 0.5, 1.0),
 ) -> tuple[PathCollection, list[Line2D]]:
-    """Dot plot of two tables of one shape, rows the groups and columns e.g. genes: dot color ``color``, area ``size``.
+    """Dot plot of two tables of one shape, groups by features: dot color ``color``, area ``size``.
 
-    ``size`` is a fraction in [0, 1], such as the share of cells expressing the gene; a dot for 1 spans 0.9 of the
-    row or column pitch, whichever is smaller. Rows sit at y = 0, 1, ... from the top. Pandas tables label rows
-    by their index (`row_badges` replaces those labels) and columns by their columns, in italics unless
-    ``italic=False``. ``sc.pl.dotplot`` builds its own axes, so cannot draw into one placed in mm; it computes the
-    same tables::
+    ``size`` is a fraction in [0, 1]; a dot for 1 spans 0.9 of the row or column pitch, whichever is smaller. Rows
+    sit at y = 0, 1, ... from the top. Pandas tables label rows by their index (`row_badges` replaces those labels)
+    and columns by their columns, in italics with ``italic=True`` (gene names). For expression, ``sc.pl.dotplot``
+    computes the same tables but builds its own axes, so cannot draw into one placed in mm::
 
         g = sc.get.aggregate(adata[:, genes], by, func=["mean", "count_nonzero"])
         mean = g.to_df("mean")
         size = g.to_df("count_nonzero").div(g.obs["n_obs_aggregated"], axis=0)
         color = (mean - mean.min()) / (mean.max() - mean.min())  # per gene, as standard_scale="var"
 
-    Returns the mappable, for `colorbar`, and dot handles for 25, 50 and 100%, for ``ax.legend(handles=...)``.
+    Returns the mappable, for `colorbar`, and a dot handle per fraction in ``key``, for ``ax.legend(handles=...)``.
 
     Raises
     ------
@@ -59,5 +61,5 @@ def dotplot(
     for spine in ax.spines.values():
         spine.set_visible(False)
     dot = {"marker": "o", "ls": "", "color": "black", "markeredgecolor": "none"}
-    handles = [Line2D([], [], markersize=full * f**0.5, label=f"{f:.0%}", **dot) for f in (0.25, 0.5, 1.0)]
+    handles = [Line2D([], [], markersize=full * f**0.5, label=f"{f:.0%}", **dot) for f in key]
     return dots, handles

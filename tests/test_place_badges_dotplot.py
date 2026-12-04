@@ -87,7 +87,7 @@ def test_dotplot_sizes_and_labels():
     size = pd.DataFrame([[1.0, 0.25], [0.5, 0.0], [0.1, 1.0]], index=color.index, columns=color.columns)
     fig = sf.new_figure(89, 60)
     ax = sf.add_axes_mm(fig, 20, 20, 2 * 2.5, 3 * 3.0)  # pitch: 2.5 mm per column, 3 mm per row
-    dots, handles = sf.dotplot(ax, color, size)
+    dots, handles = sf.dotplot(ax, color, size, italic=True)
     full = 0.9 * 2.5 / 25.4 * 72  # pt
     assert np.isclose(dots.get_sizes()[0], full**2)  # GENE1 in x: everyone
     assert np.isclose(dots.get_sizes()[1], 0.25 * full**2)
