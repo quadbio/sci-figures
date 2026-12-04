@@ -46,13 +46,14 @@ def dotplot(
     if c.shape != s.shape:
         raise ValueError(f"`color` and `size` differ in shape: {c.shape} and {s.shape}.")
     n_r, n_c = c.shape
+    ax.set_xlim(-0.5, n_c - 0.5)
+    ax.set_ylim(n_r - 0.5, -0.5)
+    ax.apply_aspect()  # a fixed aspect resizes the box to the limits: measure the box it will be drawn in
     fw, fh = _size_mm(ax.figure)
     box = ax.get_position()
     full = 0.9 * min(box.width * fw / n_c, box.height * fh / n_r) * MM * 72  # diameter for 1, pt
     yy, xx = np.meshgrid(np.arange(n_r), np.arange(n_c), indexing="ij")
     dots = ax.scatter(xx.ravel(), yy.ravel(), s=s.ravel() * full**2, c=c.ravel(), cmap=cmap, vmin=vmin, vmax=vmax, lw=0)
-    ax.set_xlim(-0.5, n_c - 0.5)
-    ax.set_ylim(n_r - 0.5, -0.5)
     table = hasattr(color, "columns")  # a pandas table, not an array or nested list
     columns = [str(g) for g in (color.columns if table else range(n_c))]
     ax.set_xticks(range(n_c), columns, rotation=90, fontstyle="italic" if italic else "normal")

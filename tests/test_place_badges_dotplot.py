@@ -123,3 +123,11 @@ def test_square_badges_keep_apart_on_the_diagonal():
         for q in mm[i + 1 :]:
             assert np.abs(p - q).max() >= 3.0  # squares of side 3 mm apart in x or y, at any angle
     assert np.isclose(sf.elements._reach("s"), np.sqrt(2))
+
+
+def test_dotplot_measures_an_equal_aspect_box_after_its_limits():
+    fig = sf.new_figure(89, 60)
+    ax = sf.add_axes_mm(fig, 20, 20, 40, 10, aspect="equal")
+    dots, _ = sf.dotplot(ax, np.zeros((1, 10)), np.ones((1, 10)))
+    full = 0.9 * 4 / 25.4 * 72  # the box becomes 40 x 4 mm: 4 mm per row and column
+    assert np.isclose(dots.get_sizes()[0], full**2)
