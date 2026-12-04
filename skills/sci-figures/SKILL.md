@@ -64,6 +64,9 @@ sf.key(ax, {"Alpha": c1, "Beta": c2}, title="Cell type")  # categorical key, rig
 sf.scale_bar(ax, 100, "µm", data_unit_size=px_um)
 sf.badge(ax, x, y, color, id="3")                # an entity's mark
 ax.legend(handles=[sf.badge_handle(color, id="3", label="Forebrain")])  # the same mark as a key entry
+sf.place_badges(ax, xy, labels, {"3": (color, "3")})  # each label's badge at its densest free spot
+sf.dotplot(ax, color_table, fraction_table)      # tables from sc.get.aggregate; sc.pl.dotplot can't use mm axes
+sf.row_badges(ax, [(color, "3"), ...])           # badges as row labels
 sf.panel_letter(fig, "a", left, top, title="...", over=ax)  # title centered over ax
 sf.ylabel(ax, "Accuracy", left)                  # left edge flush with the panel letter
 sf.save(fig, FIGURES / "fig2_atlas", legend=FIGURES / "fig2_atlas_legend.md")  # FIGURES: <figures>

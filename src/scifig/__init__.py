@@ -2,9 +2,21 @@
 
 from importlib.metadata import version
 
-from .elements import BadgeHandle, badge, badge_handle, colorbar, embedding_axes, ink_on, key, scale_bar
+from .elements import (
+    BadgeHandle,
+    badge,
+    badge_handle,
+    colorbar,
+    embedding_axes,
+    ink_on,
+    key,
+    place_badges,
+    row_badges,
+    scale_bar,
+)
 from .export import save
 from .layout import MM, add_axes_mm, new_figure, panel_letter, panels, ylabel
+from .plots import dotplot
 from .style import LINEWIDTHS, SIZES, apply_style
 
 __all__ = [
@@ -17,12 +29,15 @@ __all__ = [
     "badge",
     "badge_handle",
     "colorbar",
+    "dotplot",
     "embedding_axes",
     "ink_on",
     "key",
     "new_figure",
     "panel_letter",
     "panels",
+    "place_badges",
+    "row_badges",
     "save",
     "scale_bar",
     "ylabel",

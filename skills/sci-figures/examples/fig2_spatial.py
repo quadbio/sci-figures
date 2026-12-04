@@ -341,11 +341,7 @@ ax_qc[0].yaxis.label.set_y(((p0.y1 + p2.y0) / 2 - p0.y0) / p0.height)
 kept = cells[cells.obs["analysed"].to_numpy()].copy()
 sc.pl.embedding(kept, "umap", color="leiden", ax=ax_umap, show=False, legend_loc=None, title="", size=0.5)
 sf.embedding_axes(ax_umap)
-umap = pd.DataFrame(kept.obsm["X_umap"], index=kept.obs_names).groupby(kept.obs["leiden"].to_numpy()).median()
-for cl, (x, y) in umap.iterrows():
-    mark, _ = sf.badge(ax_umap, x, y, cl_colors[cl], id=cl)
-    mark.set_markeredgecolor("white")
-    mark.set_markeredgewidth(LW)
+sf.place_badges(ax_umap, kept.obsm["X_umap"], kept.obs["leiden"], {cl: (c, cl) for cl, c in cl_colors.items()})
 
 # i: marker genes per cluster (dot plot), clusters grouped by the cell type they are annotated as;
 # the genes of k in bold
@@ -363,37 +359,18 @@ markers = {
 dot_genes = [g for gs in markers.values() for g in gs]
 annot = kept.obs.groupby("leiden", observed=True)["cell_type"].first()
 order = sorted(annot.index, key=lambda cl: (list(ct_colors).index(annot[cl]), int(cl)))
-X = pd.DataFrame(kept[:, dot_genes].X.toarray(), columns=dot_genes, index=kept.obs["leiden"].to_numpy())
-mean = X.groupby(level=0).mean().loc[order]
-frac = (X > 0).groupby(level=0).mean().loc[order]
+agg = sc.get.aggregate(kept[:, dot_genes], "leiden", func=["mean", "count_nonzero"])
+mean = agg.to_df("mean").loc[order]
+frac = agg.to_df("count_nonzero").div(agg.obs["n_obs_aggregated"], axis=0).loc[order]
 scaled = (mean - mean.min()) / (mean.max() - mean.min())  # per gene
 pitch = 2.2  # mm between rows and columns
 n_r, n_c = len(order), len(dot_genes)
 ax_dot = sf.add_axes_mm(fig, 111, R3 + 14, n_c * pitch, n_r * pitch)  # gene names above
-smax = (0.9 * pitch / 25.4 * 72) ** 2  # pt², a dot for 100% of cells
-yy, xx = np.meshgrid(np.arange(n_r), np.arange(n_c), indexing="ij")
-dots = ax_dot.scatter(
-    xx.ravel(),
-    yy.ravel(),
-    s=frac.to_numpy().ravel() * smax,
-    c=scaled.to_numpy().ravel(),
-    cmap="Reds",
-    vmin=0,
-    vmax=1,
-    lw=0,
-)
-ax_dot.set_xlim(-0.5, n_c - 0.5)
-ax_dot.set_ylim(n_r - 0.5, -0.5)
+dots, sizes = sf.dotplot(ax_dot, scaled, frac, vmin=0, vmax=1)
 ax_dot.xaxis.tick_top()
-ax_dot.set_xticks(range(n_c), dot_genes, rotation=90, fontstyle="italic")
 for tick, g in zip(ax_dot.xaxis.get_major_ticks(), dot_genes, strict=True):
     tick.label2.set_fontweight("bold" if g in EXPR_GENES else "normal")
-ax_dot.tick_params(length=0, pad=1)
-ax_dot.set_yticks([])
-for s in ax_dot.spines.values():
-    s.set_visible(False)
-for i, cl in enumerate(order):
-    sf.badge(ax_dot, -1.1, i, cl_colors[cl], id=cl, diameter=2.1)
+sf.row_badges(ax_dot, [(cl_colors[cl], cl) for cl in order], diameter=2.1)
 # the annotation: a color bar per cell type over its clusters, named on its right
 for ct, rows in pd.Series(range(n_r), index=[annot[cl] for cl in order]).groupby(level=0, sort=False):
     ax_dot.add_patch(
@@ -411,7 +388,7 @@ cax = sf.add_axes_mm(fig, 169, R3 + 14, 1.2, 10)
 sf.colorbar(dots, cax, label="Mean\nexpression")
 size_ax = sf.add_axes_mm(fig, 169, R3 + 30, 6, 10)
 size_ax.axis("off")
-size_ax.scatter([0.2] * 3, [2, 1, 0], s=np.array([0.25, 0.5, 1]) * smax, color="black", lw=0, clip_on=False)
+size_ax.scatter([0.2] * 3, [2, 1, 0], s=[h.get_markersize() ** 2 for h in sizes], color="black", lw=0, clip_on=False)
 for y, t in zip([2, 1, 0], ["25", "50", "100"], strict=True):
     size_ax.text(0.9, y, t, va="center_baseline", ha="left")
 size_ax.set_xlim(0, 1)
