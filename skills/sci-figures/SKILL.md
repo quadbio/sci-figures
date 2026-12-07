@@ -67,6 +67,7 @@ ax.legend(handles=[sf.badge_handle(color, id="3", label="Forebrain")])  # the sa
 sf.place_badges(ax, xy, labels, {"3": (color, "3")})  # each label's badge at its densest free spot
 sf.dotplot(ax, color_table, fraction_table)      # tables from sc.get.aggregate; sc.pl.dotplot can't use mm axes
 sf.row_badges(ax, [(color, "3"), ...])           # badges as row labels
+sf.benchmark_table(ax, scores, {"Bio": [...], "Batch": [...]}, {"Bio": 0.6, "Batch": 0.4}, time=seconds)  # scIB-style
 sf.panel_letter(fig, "a", left, top, title="...", over=ax)  # title centered over ax
 sf.ylabel(ax, "Accuracy", left)                  # left edge flush with the panel letter
 sf.save(fig, FIGURES / "fig2_atlas", legend=FIGURES / "fig2_atlas_legend.md")  # FIGURES: <figures>

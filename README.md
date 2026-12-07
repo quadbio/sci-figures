@@ -8,7 +8,7 @@ check the layout and the legend against the code.
 | Part | What it does |
 | --- | --- |
 | `skills/sci-figures/` | The workflow, visual and legend conventions, the two reviews, setup, and two complete example figures (outline, script, legend). Loaded on demand. |
-| `src/scifig/` | `apply_style`, mm layout (`new_figure`, `add_axes_mm`, `panel_letter`), recurring elements (`badge`, `colorbar`, `embedding_axes`, `scale_bar`) and `save`, which checks fonts, sizes and raster resolution. |
+| `src/scifig/` | `apply_style`, mm layout (`new_figure`, `add_axes_mm`, `panel_letter`), recurring elements (`badge`, `colorbar`, `embedding_axes`, `scale_bar`), plots (`dotplot`, `benchmark_table`) and `save`, which checks fonts, sizes and raster resolution. |
 
 ## Use
 
