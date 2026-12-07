@@ -39,9 +39,18 @@ def benchmark_table(
 ) -> tuple[Table, pd.DataFrame]:
     """Benchmark table: methods by metrics, grouped into desirables, with their weighted total.
 
-    Follows scib-metrics' ``Benchmarker.plot_results_table``, with the desirables, their metrics and their weights as
-    arguments: ``groups={"Bio conservation": [...], "Batch correction": [...]}`` with
-    ``weights={"Bio conservation": 0.6, "Batch correction": 0.4}`` reproduces scIB's table and its ``Total``.
+    Follows scib-metrics' ``Benchmarker.plot_results_table``: ``groups={"Bio conservation": [...],
+    "Batch correction": [...]}`` with ``weights={"Bio conservation": 0.6, "Batch correction": 0.4}`` reproduces its
+    table and ``Total``. It differs in that:
+
+    - it draws any benchmark, not only embeddings: any number of desirables, each scored by any number of metrics,
+      weighted by ``weights`` (scIB fixes two desirables, weighted 0.6 and 0.4), under a total named ``total``;
+    - it adds optional time and memory columns;
+    - it checks its input: scores outside [0, 1] and clashing names raise, and missing scores raise a warning;
+    - it draws into a given axes at the figure's text size and line widths, sizing columns to their content, where
+      scIB makes its own figure at 10 pt;
+    - the label after a short aggregate bar keeps the text color (scIB draws it in the bar's contrasting color,
+      which can be white on white).
 
     - **Scores are the caller's.** Each metric must lie in [0, 1] with higher better, as scib-metrics' metric
       functions return them; nothing is rescaled unless ``min_max_scale``, scIB's option, scales each metric to
