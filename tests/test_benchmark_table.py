@@ -146,6 +146,18 @@ def test_bytes(value, label):
     assert _bytes(value) == label
 
 
+def test_group_headings_fit_over_their_columns():
+    scores = pd.DataFrame({"x": [0.2, 0.8], "y": [0.5, 0.4]}, index=["a", "b"])
+    groups = {"A very long desirable name": ["x"], "Another long desirable": ["y"]}
+    tab, _ = sf.benchmark_table(_ax(150, 40), scores, groups)
+    fig = tab.ax.figure
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    boxes = [t.get_window_extent(renderer) for t in tab.ax.texts if t.get_text() in groups]
+    assert len(boxes) == 2
+    assert not boxes[0].overlaps(boxes[1])
+
+
 def test_too_small_axes_raise_with_the_size_needed():
     with pytest.raises(ValueError, match=r"needs axes of at least \d+ x \d+ mm; these are 80 x 40 mm"):
         sf.benchmark_table(_ax(80, 40), _scores(), GROUPS, WEIGHTS)

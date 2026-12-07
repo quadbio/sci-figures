@@ -118,6 +118,11 @@ def benchmark_table(
     need |= {c: max(_mm(_title(c)), 2.2 * _mm("0.00")) + GAP for c in aggregates}
     for name, (values, unit) in resources.items():
         need[name] = max(_mm(name), max((_mm(unit(v)) for v in values.dropna()), default=0) + RESOURCE_BAR) + GAP
+    headings = {**groups, AGGREGATE: aggregates, RESOURCES: list(resources)}
+    for heading, members in headings.items():  # a group's columns together span its heading
+        if short := (_mm(heading) + GAP - sum(need[c] for c in members)) if members else 0:
+            for c in members:
+                need[c] += max(short, 0) / len(members)
     header = max(_title(c).count("\n") + 1 for c in need) * _line_mm() + GAP
     fw, fh = _size_mm(ax.figure)
     box = ax.get_position()
