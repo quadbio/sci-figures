@@ -130,9 +130,7 @@ def test_resources_are_drawn_but_never_scored():
     assert "3.3 h" in labels
 
 
-@pytest.mark.parametrize(
-    "value,label", [(3, "3 s"), (59.6, "1 min"), (3599, "1.0 h"), (12_000, "3.3 h")]
-)
+@pytest.mark.parametrize("value,label", [(3, "3 s"), (59.6, "1 min"), (3599, "1.0 h"), (12_000, "3.3 h")])
 def test_seconds(value, label):
     assert _seconds(value) == label
 

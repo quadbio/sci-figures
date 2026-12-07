@@ -87,9 +87,7 @@ def benchmark_table(
         if bad := [f"{m} ({low[m]:.3g} to {high[m]:.3g})" for m in metrics if low[m] < 0 or high[m] > 1]:
             raise ValueError(f"Scores must lie in [0, 1], higher better: {', '.join(bad)}.")
     if gaps := [f"{method}: {m}" for (method, m), gap in shown.isna().stack().items() if gap]:
-        warnings.warn(
-            f"Missing scores, skipped by their desirable's mean as in scIB: {'; '.join(gaps)}.", stacklevel=2
-        )
+        warnings.warn(f"Missing scores, skipped by their desirable's mean as in scIB: {'; '.join(gaps)}.", stacklevel=2)
 
     for desirable, ms in groups.items():
         shown[desirable] = shown[list(ms)].mean(axis=1)
