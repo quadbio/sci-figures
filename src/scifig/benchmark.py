@@ -225,8 +225,9 @@ def _log_bar(ax: Axes, val: float, *, limits: tuple[float, float], unit, bar_sha
     ax.set_xscale("log")
     ax.set_xlim(lo, lo * (hi / lo) ** (1 / bar_share))
     ax.set_ylim(0, 1)
-    bars = ax.barh(0.5, val - lo, left=lo, height=0.9, color="0.75", lw=0)
-    ax.text(val * (hi / lo) ** 0.03, 0.5, unit(val), ha="left", va="center", fontsize=SIZES["text"])
+    end = max(val, lo)  # a value below the axis (zero) gets its label at the axis start, without a bar
+    bars = ax.barh(0.5, end - lo, left=lo, height=0.9, color="0.75", lw=0)
+    ax.text(end * (hi / lo) ** 0.03, 0.5, unit(val), ha="left", va="center", fontsize=SIZES["text"])
     return bars
 
 

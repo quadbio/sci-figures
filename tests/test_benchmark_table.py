@@ -136,6 +136,17 @@ def test_resources_are_drawn_but_never_scored():
     assert "3.3 h" in labels
 
 
+def test_zero_resource_is_labelled_inside_the_axis():
+    scores = _scores()
+    time = pd.Series(np.geomspace(3, 12_000, len(scores)), index=scores.index)
+    time.iloc[0] = 0
+    tab, shown = sf.benchmark_table(_ax(), scores, GROUPS, WEIGHTS, time=time)
+    cell = tab.get_column("Time").cells[list(shown.index).index(time.index[0])]
+    (text,) = cell.axes_inset.texts
+    assert text.get_text() == "0 s"
+    assert cell.axes_inset.get_xlim()[0] <= text.get_position()[0]
+
+
 @pytest.mark.parametrize("value,label", [(3, "3 s"), (59.6, "1 min"), (3599, "1.0 h"), (12_000, "3.3 h")])
 def test_seconds(value, label):
     assert _seconds(value) == label
