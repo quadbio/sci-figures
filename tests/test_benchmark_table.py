@@ -85,8 +85,9 @@ def test_scores_outside_unit_interval_raise_unless_scaled():
         ({"Bio conservation": [*BIO, "Unknown"]}, None, "not in `scores`"),
         ({"A": BIO, "B": [BIO[0]]}, None, "more than one desirable"),
         (GROUPS, {"Bio conservation": 1.0}, "`weights` names"),
-        ({"KBET": BIO, "Batch correction": BATCH}, None, "named like a column"),
-        ({"Total": BIO, "Batch correction": BATCH}, None, "named like the total"),
+        ({"KBET": BIO, "Batch correction": BATCH}, None, r"distinct.*\['KBET'\]"),
+        ({"Total": BIO, "Batch correction": BATCH}, None, r"distinct.*\['Total'\]"),
+        ({"Time": BIO, "Batch correction": BATCH}, None, r"distinct.*\['Time'\]"),
     ],
 )
 def test_bad_groups_or_weights_raise(groups, weights, match):

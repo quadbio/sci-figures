@@ -64,20 +64,22 @@ def benchmark_table(
     Raises
     ------
     ValueError
-        If a metric is missing from ``scores``, sits in two desirables, is named like a column the table adds (a
-        desirable, the total, "Method", "Time", "Memory") or, without ``min_max_scale``, lies outside [0, 1]; if a
-        desirable is named like the total; if ``weights`` does not name exactly the desirables; or if ``ax`` is too
-        small for the table, with the size it needs.
+        If a metric is missing from ``scores``, sits in two desirables or, without ``min_max_scale``, lies outside
+        [0, 1]; if metrics, desirables and the total share a name, or take "Method", "Time" or "Memory"; if
+        ``weights`` does not name exactly the desirables; or if ``ax`` is too small for the table, with the size it
+        needs.
     """
     metrics = [m for ms in groups.values() for m in ms]
     if missing := [m for m in metrics if m not in scores.columns]:
         raise ValueError(f"Metrics not in `scores`: {missing}.")
     if len(set(metrics)) < len(metrics):
         raise ValueError("A metric sits in more than one desirable.")
-    if clash := sorted(set(metrics) & {*groups, total, "Method", "Time", "Memory"}):
-        raise ValueError(f"Metrics named like a column the table adds: {clash}.")
-    if total in groups:
-        raise ValueError(f"A desirable is named like the total, {total!r}.")
+    names = pd.Series([*metrics, *groups, total, "Method", "Time", "Memory"])
+    if clash := sorted(set(names[names.duplicated()])):
+        raise ValueError(
+            f"Metrics, desirables and the total need names distinct from each other and from "
+            f"'Method', 'Time' and 'Memory': {clash}."
+        )
     if weights is None:
         weights = dict.fromkeys(groups, 1.0)
     if set(weights) != set(groups):
