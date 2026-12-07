@@ -16,7 +16,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
 ]
 dynamic = [ "version" ]
-dependencies = [ "matplotlib>=3.8" ]
+dependencies = [ "matplotlib>=3.8", "pandas", "plottable>=0.1.5" ]
 optional-dependencies.examples = [ "anndata", "pyyaml", "scanpy>=1.10" ]
 optional-dependencies.spatial-examples = [
   "cellcharter>=0.3.7",

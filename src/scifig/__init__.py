@@ -2,6 +2,7 @@
 
 from importlib.metadata import version
 
+from .benchmark import benchmark_table
 from .elements import (
     BadgeHandle,
     badge,
@@ -28,6 +29,7 @@ __all__ = [
     "apply_style",
     "badge",
     "badge_handle",
+    "benchmark_table",
     "colorbar",
     "dotplot",
     "embedding_axes",

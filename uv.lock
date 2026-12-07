@@ -2608,6 +2608,21 @@ wheels = [
 ]
 
 [[package]]
+name = "plottable"
+version = "0.1.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "pillow" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5a/3e/15137d0dde8eb6721d2a42b8d45359f37c2fc76dd688903d04c6bdbf43c7/plottable-0.1.5.tar.gz", hash = "sha256:235d762a31c82129dc5bf74205c103a14b1e4393d0f921cc0231be5de884041d", size = 21616, upload-time = "2022-11-13T09:31:08.981Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ca/cf/23ea4b6f9460312604ed67b74e7db3e702fcaefc04743224ef1cdda663f4/plottable-0.1.5-py3-none-any.whl", hash = "sha256:5c5d1128d90065fc940e5c8445b2603d253909745bb0cee0c9828651b812441c", size = 24734, upload-time = "2022-11-13T09:31:01.102Z" },
+]
+
+[[package]]
 name = "pluggy"
 version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3368,6 +3383,8 @@ name = "sci-figures"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },
+    { name = "pandas" },
+    { name = "plottable" },
 ]
 
 [package.optional-dependencies]
@@ -3405,6 +3422,8 @@ requires-dist = [
     { name = "geopandas", marker = "extra == 'spatial-examples'" },
     { name = "lightning", marker = "extra == 'spatial-examples'" },
     { name = "matplotlib", specifier = ">=3.8" },
+    { name = "pandas" },
+    { name = "plottable", specifier = ">=0.1.5" },
     { name = "pyyaml", marker = "extra == 'examples'" },
     { name = "pyyaml", marker = "extra == 'spatial-examples'" },
     { name = "scanpy", marker = "extra == 'examples'", specifier = ">=1.10" },
