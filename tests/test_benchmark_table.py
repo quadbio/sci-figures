@@ -88,6 +88,9 @@ def test_scores_outside_unit_interval_raise_unless_scaled():
         ({"KBET": BIO, "Batch correction": BATCH}, None, r"distinct.*\['KBET'\]"),
         ({"Total": BIO, "Batch correction": BATCH}, None, r"distinct.*\['Total'\]"),
         ({"Time": BIO, "Batch correction": BATCH}, None, r"distinct.*\['Time'\]"),
+        (GROUPS, {"Bio conservation": 0, "Batch correction": 0}, "positive sum"),
+        (GROUPS, {"Bio conservation": 1, "Batch correction": -0.5}, "non-negative"),
+        (GROUPS, {"Bio conservation": 1, "Batch correction": np.inf}, "finite"),
     ],
 )
 def test_bad_groups_or_weights_raise(groups, weights, match):

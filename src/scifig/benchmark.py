@@ -66,8 +66,8 @@ def benchmark_table(
     ValueError
         If a metric is missing from ``scores``, sits in two desirables or, without ``min_max_scale``, lies outside
         [0, 1]; if metrics, desirables and the total share a name, or take "Method", "Time" or "Memory"; if
-        ``weights`` does not name exactly the desirables; or if ``ax`` is too small for the table, with the size it
-        needs.
+        ``weights`` does not name exactly the desirables, or has a negative or non-finite weight or a zero sum; or if
+        ``ax`` is too small for the table, with the size it needs.
     """
     metrics = [m for ms in groups.values() for m in ms]
     if missing := [m for m in metrics if m not in scores.columns]:
@@ -84,6 +84,9 @@ def benchmark_table(
         weights = dict.fromkeys(groups, 1.0)
     if set(weights) != set(groups):
         raise ValueError(f"`weights` names {sorted(weights)}, the desirables are {sorted(groups)}.")
+    w = pd.Series(weights, dtype=float)
+    if not (np.isfinite(w).all() and (w >= 0).all() and w.sum() > 0):
+        raise ValueError(f"Weights must be finite and non-negative, with a positive sum: {dict(weights)}.")
 
     shown = scores[metrics].astype(float)
     if min_max_scale:  # scib-metrics: sklearn's MinMaxScaler, per metric across methods
@@ -100,7 +103,6 @@ def benchmark_table(
         shown[desirable] = shown[list(ms)].mean(axis=1)
     sort_by = next(iter(groups))
     if len(groups) > 1:
-        w = pd.Series(weights, dtype=float)
         shown[total] = shown[list(groups)].mul(w / w.sum()).sum(axis=1, min_count=len(groups))
         sort_by = total
     shown = shown.sort_values(sort_by, ascending=False)
